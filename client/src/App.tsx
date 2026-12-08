@@ -109,26 +109,32 @@ function Field({ label, name, type = "text", required = false, ...props }: { lab
 }
 
 function AuthPage({ kind }: { kind: "login" | "register" }) {
-  const { setUser } = useSession(); const navigate = useNavigate(); const [error, setError] = useState("");
+  const { setUser } = useSession(); const navigate = useNavigate(); const [error, setError] = useState(""); const [submitting, setSubmitting] = useState(false);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); setError("");
     const data = Object.fromEntries(new FormData(e.currentTarget));
     if (kind === "register" && data.password !== data.confirmPassword) return setError("Passwords do not match.");
     delete data.confirmPassword;
+    setSubmitting(true);
     try {
       const { data: result } = await api.post(`/auth/${kind}`, data);
       localStorage.setItem("clearpath-token", result.token); setUser(result.user); navigate("/app");
     } catch (err) { setError(messageFromError(err)); }
+    finally { setSubmitting(false); }
   }
   return <div className="auth-page"><Link to="/" className="brand auth-brand"><span className="brand-mark"><ShieldCheck size={19} /></span> clearpath</Link><div className="auth-card">
     <span className="icon-tile"><LockKeyhole size={20} /></span><h1>{kind === "login" ? "Welcome back" : "Create your account"}</h1><p>{kind === "login" ? "Sign in to view your recovery case." : "A secure space to organize your recovery request."}</p>
     <form onSubmit={submit}>
       {kind === "register" && <><Field label="Full name" name="fullName" autoComplete="name" required /><Field label="Phone number" name="phone" type="tel" autoComplete="tel" required /><Field label="Country" name="country" autoComplete="country-name" required /></>}
       <Field label="Email address" name="email" type="email" autoComplete="email" required />
-      <Field label="Password" name="password" type="password" autoComplete={kind === "login" ? "current-password" : "new-password"} minLength={kind === "register" ? 10 : 1} required />
-      {kind === "register" && <Field label="Confirm password" name="confirmPassword" type="password" autoComplete="new-password" required />}
+      {kind === "register" ? <>
+        <Field label="Password" name="password" type="password" id="register-password" autoComplete="new-password" minLength={10} maxLength={128} pattern={"(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).{10,128}"} title="Use 10–128 characters, including an uppercase letter, a lowercase letter, and a number." aria-describedby="password-requirements" required />
+        <small id="password-requirements" className="field-hint">Use 10–128 characters, including at least one uppercase letter, one lowercase letter, and one number.</small>
+        <Field label="Confirm password" name="confirmPassword" type="password" autoComplete="new-password" required />
+        <small className="field-hint">Enter the same password again.</small>
+      </> : <Field label="Password" name="password" type="password" autoComplete="current-password" required />}
       {kind === "login" && <div className="auth-forgot"><Link to="/forgot-password">Forgot password?</Link></div>}
-      {error && <div className="alert">{error}</div>}<button className="button button-full">{kind === "login" ? "Sign in" : "Create account"} <ArrowRight size={16} /></button>
+      {error && <div className="alert" role="alert">{error}</div>}<button className="button button-full" type="submit" disabled={submitting} aria-busy={submitting}>{submitting && <span className="button-spinner" aria-hidden="true" />}{submitting ? (kind === "register" ? "Creating account…" : "Signing in…") : (kind === "login" ? "Sign in" : "Create account")} {!submitting && <ArrowRight size={16} />}</button>
     </form>
     <div className="auth-switch">{kind === "login" ? <>New to Clearpath? <Link to="/register">Create an account</Link></> : <>Already have an account? <Link to="/login">Sign in</Link></>}</div>
   </div><small className="auth-disclaimer">Recovery is not guaranteed. Never share your passwords, seed phrases, or one-time codes.</small></div>;
