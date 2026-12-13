@@ -19,3 +19,6 @@ export type RecoveryCase = {
   updates: { message: string; createdAt: string; authorRole: string }[]; createdAt: string; updatedAt: string;
   user?: { _id: string; fullName: string; email: string; phone?: string; country?: string };
 };
+export type WithdrawalRequest = {
+  _id: string; walletAddress: string; status: "Under Review" | "Approved" | "Rejected"; createdAt: string;
+};

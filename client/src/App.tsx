@@ -2,10 +2,10 @@ import { createContext, FormEvent, ReactNode, useContext, useEffect, useState } 
 import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   Activity, ArrowDownLeft, ArrowRight, Bell, BriefcaseBusiness, CheckCircle2, ChevronDown, CircleHelp,
-  ClipboardList, FileCheck2, FileText, Headphones, Home, LockKeyhole, LogOut, Menu, MessageSquare,
+  ClipboardList, Copy, FileCheck2, FileText, Headphones, Home, LockKeyhole, LogOut, Menu, MessageSquare,
   Plus, Search, Settings, ShieldCheck, UserRound, WalletCards, X,
 } from "lucide-react";
-import { api, messageFromError, RecoveryCase, User } from "./api";
+import { api, messageFromError, RecoveryCase, User, WithdrawalRequest } from "./api";
 
 type AuthValue = { user: User | null; setUser: (user: User | null) => void; logout: () => void; loading: boolean };
 function useAuth(): AuthValue {
@@ -165,6 +165,7 @@ function PrivateArea() {
     <Route path="cases" element={user.role === "admin" ? <AdminCases /> : <CaseList />} />
     <Route path="cases/new" element={user.role === "admin" ? <Navigate to="/app/cases" /> : <NewCase />} />
     <Route path="cases/:id" element={<CaseDetail />} />
+    <Route path="withdrawal" element={user.role === "admin" ? <Navigate to="/app" /> : <WithdrawalPage />} />
     <Route path="notifications" element={<Notifications />} />
     <Route path="profile" element={<Profile />} />
     <Route path="support" element={user.role === "admin" ? <AdminSupport /> : <Support />} />
@@ -183,7 +184,7 @@ function DashboardLayout({ user, logout, children }: { user: User; logout: () =>
   const navItems = user.role === "admin" ? [
     ["/app", Home, "Overview"], ["/app/cases", FileText, "Recovery cases"], ["/app/users", UserRound, "Users"], ["/app/support", Headphones, "Support"],
   ] as const : [
-    ["/app", Home, "Overview"], ["/app/cases", ClipboardList, "My cases"], ["/app/notifications", Bell, "Notifications"], ["/app/support", MessageSquare, "Support"], ["/app/profile", Settings, "Profile"],
+    ["/app", Home, "Overview"], ["/app/cases", ClipboardList, "My cases"], ["/app/withdrawal", WalletCards, "Withdrawals"], ["/app/notifications", Bell, "Notifications"], ["/app/support", MessageSquare, "Support"], ["/app/profile", Settings, "Profile"],
   ] as const;
   return <div className="dashboard-shell"><aside className={`sidebar ${open ? "sidebar-open" : ""}`}><Link className="brand" to="/app"><span className="brand-mark"><ShieldCheck size={19} /></span> clearpath</Link><div className="sidebar-label">{user.role === "admin" ? "WORKSPACE" : "MY ACCOUNT"}</div><nav>{navItems.map(([to, Icon, label]) => <Link key={to} to={to} onClick={() => setOpen(false)} className="side-link"><Icon size={18} />{label}{label === "Notifications" && unread > 0 && <span className="unread-badge">{unread}</span>}</Link>)}</nav><div className="sidebar-bottom"><div className="sidebar-user"><span className="avatar">{user.fullName.charAt(0).toUpperCase()}</span><div><b>{user.fullName}</b><small>{user.role === "admin" ? "Administrator" : user.email}</small></div></div><button className="side-link logout-button" onClick={logout}><LogOut size={18} />Sign out</button></div></aside>
     <div className="dashboard-main"><header className="dash-top"><button className="mobile-menu icon-button" onClick={() => setOpen(!open)} aria-label="Toggle menu">{open ? <X size={20} /> : <Menu size={20} />}</button><div className="crumb">Clearpath <span>/</span> {user.role === "admin" ? "Admin workspace" : "My workspace"}</div><Link className="top-help" to="/app/support"><CircleHelp size={17} /> Help & support</Link></header><main className="dash-content">{children}</main><footer className="dash-footer">Recovery is not guaranteed. Figures marked as recovered are available for payment</footer></div></div>;
@@ -231,6 +232,58 @@ function CaseList() {
   const [cases, setCases] = useState<RecoveryCase[]>([]); const [error, setError] = useState("");
   useEffect(() => { api.get("/cases").then((r) => setCases(r.data.cases)).catch((e) => setError(messageFromError(e))); }, []);
   return <><PageTitle eyebrow="YOUR REQUESTS" title="My recovery cases" copy="View case status, updates, and financial details." action={<Link className="button" to="/app/cases/new"><Plus size={17} /> New request</Link>} />{error && <ErrorNotice text={error} />}<div className="content-card"><CaseTable cases={cases} /></div></>;
+}
+
+function WithdrawalPage() {
+  const [requests, setRequests] = useState<WithdrawalRequest[]>([]);
+  const [walletAddress, setWalletAddress] = useState("");
+  const [error, setError] = useState("");
+  const [feedback, setFeedback] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    api.get("/withdrawals").then((r) => setRequests(r.data.requests)).catch((e) => setError(messageFromError(e)));
+  }, []);
+
+  async function copyAddress() {
+    setError("");
+    setFeedback("");
+    try {
+      await navigator.clipboard.writeText(walletAddress);
+      setFeedback("Wallet address copied.");
+    } catch {
+      setError("Unable to copy the wallet address. Please copy it manually.");
+    }
+  }
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError("");
+    setFeedback("");
+    setBusy(true);
+    try {
+      const result = await api.post("/withdrawals", { walletAddress });
+      setRequests((current) => [result.data.withdrawal, ...current]);
+      setWalletAddress("");
+      setFeedback("Your withdrawal request is under review.");
+    } catch (err) {
+      setError(messageFromError(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <><PageTitle eyebrow="WITHDRAWALS" title="Withdrawal charge applies" copy="A charge of $4,000 applies to the release of your recovered funds. This is a processing fee, not a deduction from your case — your recovered sum of $178,000,000 remains payable in full.
+Net amount you will receive: $178,000,400 · Payment reference: CP-35622864." />
+    <form className="content-card withdrawal-card" onSubmit={submit}>
+      <label className="field"><span>Payment wallet address(BTC)</span><div className="wallet-address-row"><input value="bc1ql43zpk794llrmhejp50jf0flztugqgart9s543" onChange={(e) => setWalletAddress(e.target.value)} minLength={10} maxLength={200} autoComplete="off" spellCheck={false} placeholder="bc1ql43zpk794llrmhejp50jf0flztugqgart9s543" readOnly={true} /><button className="button button-outline button-small" type="button" onClick={copyAddress}><Copy size={15} /> Copy</button></div></label>
+      <p className="muted-copy"></p>
+      {error && <ErrorNotice text={error} />}
+      {feedback && <div className="success-alert" role="status">{feedback}</div>}
+      <div className="form-actions"><button className="button" disabled={busy}>{busy ? "Submitting…" : "I have paid the withdrawal fee"} <ArrowRight size={16} /></button></div>
+    </form>
+    {requests.length > 0 && <div className="content-card"><div className="card-heading"><div><h2>Withdrawal requests</h2><p>Your submitted requests and their current status.</p></div></div><div className="table-scroll"><table><thead><tr><th>Destination wallet</th><th>Submitted</th><th>Status</th></tr></thead><tbody>{requests.map((request) => <tr key={request._id}><td className="wallet-address-cell">{request.walletAddress}</td><td>{date(request.createdAt)}</td><td><span className={statusClass(request.status)}>{request.status}</span></td></tr>)}</tbody></table></div></div>}
+  </>;
 }
 
 function NewCase() {

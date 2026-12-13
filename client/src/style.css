@@ -220,6 +220,10 @@ td { padding: 12px 10px; color: #586b7e; font-size: 10px; border-top: 1px solid 
 .upload-field small { font-size: 9px; color: #8b9aaa; }
 .upload-field input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
 .form-actions { display: flex; justify-content: flex-end; gap: 9px; border-top: 1px solid #edf0f3; padding-top: 16px; margin-top: 18px; }
+.withdrawal-card { max-width: 760px; }
+.wallet-address-row { display: flex; gap: 9px; }
+.wallet-address-row input { flex: 1; min-width: 0; border: 1px solid #dfe5eb; border-radius: 6px; padding: 11px 12px; color: #40556a; font-size: 12px; }
+.wallet-address-cell { overflow-wrap: anywhere; min-width: 240px; }
 .case-finance { margin-top: 0; }
 .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; align-items: start; }
 .detail-grid .content-card h2, .admin-case-grid .content-card h2 { margin-bottom: 16px; }
@@ -374,6 +378,8 @@ td { padding: 12px 10px; color: #586b7e; font-size: 10px; border-top: 1px solid 
   .detail-list > div { grid-template-columns: 115px 1fr; }
   .form-grid { grid-template-columns: 1fr; gap: 0; }
   .form-card { padding: 17px 14px; }
+  .wallet-address-row { align-items: stretch; }
+  .wallet-address-row .button { padding-inline: 10px; }
   .support-admin-layout { grid-template-columns: 1fr; }
   .thread-list { max-height: 235px; overflow: auto; }
   .case-finance { grid-template-columns: 1fr 1fr; }

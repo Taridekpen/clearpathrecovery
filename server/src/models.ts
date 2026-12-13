@@ -85,6 +85,13 @@ const supportMessageSchema = new Schema({
 }, { timestamps: true });
 supportMessageSchema.index({ user: 1, createdAt: 1 });
 
+const withdrawalRequestSchema = new Schema({
+  user: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
+  walletAddress: { type: String, required: true, trim: true, maxlength: 200 },
+  status: { type: String, enum: ["Under Review", "Approved", "Rejected"], default: "Under Review", index: true },
+}, { timestamps: true });
+withdrawalRequestSchema.index({ user: 1, createdAt: -1 });
+
 const auditLogSchema = new Schema({
   actor: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
   action: { type: String, required: true, maxlength: 100 },
@@ -100,4 +107,5 @@ export const RecoveryAmountHistory = mongoose.model("RecoveryAmountHistory", amo
 export const Notification = mongoose.model("Notification", notificationSchema);
 export const ContactMessage = mongoose.model("ContactMessage", contactMessageSchema);
 export const SupportMessage = mongoose.model("SupportMessage", supportMessageSchema);
+export const WithdrawalRequest = mongoose.model("WithdrawalRequest", withdrawalRequestSchema);
 export const AuditLog = mongoose.model("AuditLog", auditLogSchema);

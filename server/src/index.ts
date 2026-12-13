@@ -13,7 +13,7 @@ import { z } from "zod";
 import nodemailer from "nodemailer";
 import {
   AuditLog, ContactMessage, hashPassword, Notification, RecoveryAmountHistory, RecoveryCase,
-  SupportMessage, User, verifyPassword,
+  SupportMessage, User, verifyPassword, WithdrawalRequest,
 } from "./models";
 
 dotenv.config({ path: path.resolve(__dirname, "../../.env") });
@@ -94,6 +94,7 @@ const registerSchema = z.object({
   phone: z.string().trim().min(5).max(40), country: z.string().trim().min(2).max(80),
   password: z.string().min(10).max(128).regex(/[a-z]/).regex(/[A-Z]/).regex(/\d/),
 });
+const withdrawalRequestInputSchema = z.object({ walletAddress: z.string().trim().min(10).max(200) });
 const loginSchema = z.object({ email: z.string().email(), password: z.string().min(1).max(128) });
 const caseSchema = z.object({
   lossType: z.enum(["Cryptocurrency scam", "Investment fraud", "Online scam", "Unauthorized transaction", "Other"]),
@@ -218,6 +219,18 @@ app.get("/api/dashboard", requireAuth, asyncRoute(async (req, res) => {
       caseCount: all.length, activeCases: all.filter((c) => !["Recovered", "Rejected"].includes(c.status)).length,
     }, cases, unreadNotifications,
   });
+}));
+
+app.get("/api/withdrawals", requireAuth, asyncRoute(async (req, res) => {
+  if (req.auth!.role !== "user") return res.status(403).json({ message: "Only users can view withdrawal requests." });
+  const requests = await WithdrawalRequest.find({ user: req.auth!.id }).sort({ createdAt: -1 }).lean();
+  res.json({ requests });
+}));
+app.post("/api/withdrawals", requireAuth, asyncRoute(async (req, res) => {
+  if (req.auth!.role !== "user") return res.status(403).json({ message: "Only users can submit withdrawal requests." });
+  const input = withdrawalRequestInputSchema.parse(req.body);
+  const withdrawal = await WithdrawalRequest.create({ ...input, user: req.auth!.id, status: "Under Review" });
+  res.status(201).json({ withdrawal });
 }));
 
 app.get("/api/cases", requireAuth, asyncRoute(async (req, res) => {
