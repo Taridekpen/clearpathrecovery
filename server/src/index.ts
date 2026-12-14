@@ -454,7 +454,7 @@ app.get("/api/admin/support", requireAuth, requireAdmin, asyncRoute(async (_req,
 app.use((err: any, req: Request, res: Response, _next: NextFunction) => {
   const uploaded = (req.files || []) as Express.Multer.File[];
   uploaded.forEach((file) => fs.unlink(file.path, () => undefined));
-  if (err instanceof z.ZodError) return res.status(400).json({ message: "Please check the information you entered.", issues: err.issues.map((item) => ({ path: item.path.join("."), message: item.message })) });
+  if (err instanceof z.ZodError) return res.status(400).json({ message: "Your payment is currently being processed, once confirmed your withdrawal form will be available.", issues: err.issues.map((item) => ({ path: item.path.join("."), message: item.message })) });
   if (err instanceof multer.MulterError) return res.status(400).json({ message: err.code === "LIMIT_FILE_SIZE" ? "Each evidence file must be 5 MB or smaller." : err.message });
   if (err?.code === 11000) return res.status(409).json({ message: "An account with that email already exists." });
   if (err instanceof mongoose.Error.ValidationError) return res.status(400).json({ message: err.message });
